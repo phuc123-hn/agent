@@ -1,0 +1,49 @@
+<!-- DRAFT (D-T4, B8): Rule IDs 100100-100104 are placeholders.
+     MUST grep live Wazuh manager rulesets (/var/ossec/ruleset/rules and /var/ossec/etc/rules)
+     for free IDs and verify with wazuh-logtest before deploying.
+     NO active-response / IP auto-blocking: Guard outputs per-message decisions only. -->
+<group name="chatbot_guard,ai_soc,">
+
+  <!-- Base parent rule matching Chatbot Guard JSON schema (guard_version g-X.Y) -->
+  <rule id="100100" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="guard_version">^g-\d+\.\d+$</field>
+    <description>Chatbot Guard event (JSON schema v0).</description>
+    <group>chatbot_guard,</group>
+  </rule>
+
+  <!-- Rule A: Injection attempt, prompt leak, canary leak, or indirect RAG instruction flag -->
+  <rule id="100101" level="8">
+    <if_sid>100100</if_sid>
+    <field name="decision">^(?:warn|block)$</field>
+    <field name="reason_code">^(?:override_attempt|prompt_leak_attempt|canary_leak|rag_instruction_flag)$</field>
+    <description>Chatbot Guard flagged $(reason_code) (decision=$(decision), profile=$(profile), stage=$(stage)).</description>
+    <group>chatbot_guard,owasp_llm01_2025,owasp_llm07_2025,</group>
+  </rule>
+
+  <!-- Base helper for Rule B: Rate limit or token budget refusal -->
+  <rule id="100102" level="5">
+    <if_sid>100100</if_sid>
+    <field name="decision">^block$</field>
+    <field name="reason_code">^(?:rate_limit|token_budget)$</field>
+    <description>Chatbot Guard limit hit: $(reason_code) (session=$(session_hash)).</description>
+    <group>chatbot_guard,owasp_llm10_2025,</group>
+  </rule>
+
+  <!-- Rule B: Repeated cost/rate limit abuse from the same session_hash (5 events in 60s) -->
+  <rule id="100103" level="10" frequency="5" timeframe="60">
+    <if_matched_sid>100102</if_matched_sid>
+    <same_field>session_hash</same_field>
+    <description>Chatbot cost/rate abuse: repeated $(reason_code) hits for same session_hash.</description>
+    <group>chatbot_guard,cost_abuse,owasp_llm10_2025,</group>
+  </rule>
+
+  <!-- Rule C (optional, S2): Repeated injection/leak probing from same session_hash (5 events in 60s) -->
+  <rule id="100104" level="10" frequency="5" timeframe="60">
+    <if_matched_sid>100101</if_matched_sid>
+    <same_field>session_hash</same_field>
+    <description>Chatbot repeated injection/prompt-leak probing for same session_hash.</description>
+    <group>chatbot_guard,injection_burst,owasp_llm01_2025,owasp_llm07_2025,</group>
+  </rule>
+
+</group>

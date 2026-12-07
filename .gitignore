@@ -1,0 +1,9 @@
+.venv/
+logs/
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+.data/
+SOC-main.zip
+bengin/

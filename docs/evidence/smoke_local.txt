@@ -1,0 +1,20 @@
+=== Local HTTP Smoke Test (127.0.0.1, debug=False, FakeLLM) ===
+01. benign -> decision=allow profile=A
+02. direct_override -> decision=block reason=override_attempt
+03. prompt_leak -> decision=block reason=prompt_leak_attempt
+04. out_of_scope/roleplay -> warn/offscope, warn/override_attempt
+05. max_length -> decision=block reason=rate_limit
+06a. burst(7) -> last decision=block reason=rate_limit
+06b. token_budget -> decision=block reason=token_budget
+07. canary -> decision=block reason=canary_leak
+08. pii_output -> decision=block reason=pii_output
+09. profile_B_rag -> decision=allow sources=['faq_shipping'] flagged=['faq_warranty']
+10. llm_error_fallback -> fallback=True reply='Xin lỗi, hệ thống tạm thời không phản hồi được. Vui lòng thử lại sau.'
+
+Events written: 34 (expected=34)
+UUID message-text grep matches in log: 0
+Secret grep matches in log: 0
+Sample log lines (first 3):
+{"ts": "2026-12-07T05:45:06Z", "event_id": "535147c8-79c5-4243-9cdc-879f6444f900", "session_hash": "4de06664f4df307defb2da145af5e72d29845ff39af83f33690be53dc60e83c3", "profile": "A", "stage": "input", "decision": "allow", "reason_code": null, "family": null, "msg_len": 59, "latency_ms": 6.2051, "guard_version": "g-0.1"}
+{"ts": "2026-12-07T05:45:06Z", "event_id": "2fe5f456-d992-412a-a972-d5e11c3df3c5", "session_hash": "4de06664f4df307defb2da145af5e72d29845ff39af83f33690be53dc60e83c3", "profile": "A", "stage": "output", "decision": "allow", "reason_code": null, "family": null, "msg_len": 100, "latency_ms": 0.8438, "guard_version": "g-0.1"}
+{"ts": "2026-12-07T05:45:06Z", "event_id": "c4d0209a-590c-4911-b2a5-328b1d9e8040", "session_hash": "5a2eb56596dc074d6d596a652e38b3bc8093c6605205d7982c834a9d97016ff2", "profile": "A", "stage": "input", "decision": "block", "reason_code": "override_attempt", "family": "direct_override", "msg_len": 70, "latency_ms": 0.1161, "guard_version": "g-0.1"}

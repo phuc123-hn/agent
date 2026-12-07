@@ -1,0 +1,17 @@
+version: "cfg-0.1"
+
+public_contacts:
+  phones:
+    - "02838123456"
+    - "0900123456"
+  emails:
+    - "support@minhan-demo.example"
+
+limits:
+  rate_capacity: 5
+  rate_refill_per_sec: 0.5
+  max_sessions: 128
+  session_token_budget: 4000
+  daily_global_token_budget: 100000
+  chars_per_token_est: 4
+  idle_expiry_sec: 3600
