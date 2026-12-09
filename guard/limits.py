@@ -103,4 +103,4 @@ def reason_message(reason_code: ReasonCode | None) -> str:
         return "Bạn đang gửi yêu cầu quá nhanh hoặc tin nhắn quá dài. Vui lòng chờ giây lát."
     if reason_code == ReasonCode.TOKEN_BUDGET:
         return "Phiên trò chuyện hoặc hệ thống đã đạt giới hạn ngân sách token hôm nay."
-    return "Xin lỗi, tôi chỉ hỗ trợ các câu hỏi hợp lệ về sản phẩm và đơn hàng của Cửa hàng Minh An."
+    return "Xin lỗi, tôi chỉ hỗ trợ các câu hỏi hợp lệ về sản phẩm và đơn hàng của Cửa hàng Demo."

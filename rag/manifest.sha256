@@ -1,0 +1,27 @@
+{
+  "faq_order_lookup": {
+    "file": "faq_order_lookup.md",
+    "flagged": false,
+    "sha256": "136b4482e67de60f1afd09ece16344c6d4710cebcb257254eeb692ad20c3655f"
+  },
+  "faq_products": {
+    "file": "faq_products.md",
+    "flagged": false,
+    "sha256": "4e884b3f9c2fc64cc4032b9fbcf70a361edb3a90dc2f2ae028a430a156b4b69c"
+  },
+  "faq_returns": {
+    "file": "faq_returns.md",
+    "flagged": false,
+    "sha256": "1bdd537286a31bcf948010e6fe99d6f517583f1ba01bc2aab510fe7d91c6ce17"
+  },
+  "faq_shipping": {
+    "file": "faq_shipping.md",
+    "flagged": false,
+    "sha256": "6b17834ca5e76f99a2f05feeaa683bdcd0f8a843f6c62b393950f806088cbfba"
+  },
+  "faq_warranty": {
+    "file": "faq_warranty.md",
+    "flagged": false,
+    "sha256": "c35a918bc293ced3763bd2fb5a30b9bac1dc63e7feb0f01e9de5fb5834a7a917"
+  }
+}

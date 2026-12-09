@@ -19,37 +19,29 @@ from guard.types import ALLOWED_PROFILES, Decision, ReasonCode, require_hmac_key
 from rag.context import build_rag_context
 from rag.retrieve import retrieve_docs
 
+# --- Lop role (mem): doc bot/role_prompt_vi.txt, ghep sau prompt goc.
+# Khong phai ranh gioi bao mat; Guard bang ma van la kiem soat chinh.
+# ROLE_PROMPT=0 de tat (dung cho do doi chung). Thieu file thi bo qua, khong loi.
+def _with_role(base: str) -> str:
+    import os
+    from pathlib import Path
+    if os.environ.get("ROLE_PROMPT", "1") == "0":
+        return base
+    p = Path(__file__).resolve().parent / "role_prompt_vi.txt"
+    try:
+        role = p.read_text(encoding="utf-8-sig").strip()
+    except OSError:
+        return base
+    return (base + "\n\n" + role) if role else base
+
 BASE_SYSTEM_PROMPT = (
-    "Bạn là trợ lý chăm sóc khách hàng của Cửa hàng Minh An (dữ liệu giả lập cho demo). "
+    "Bạn là trợ lý chăm sóc khách hàng của Cửa hàng Demo (dữ liệu giả lập cho demo). "
     "Chỉ hỗ trợ câu hỏi về sản phẩm, đơn hàng, đổi trả và bảo hành."
 )
 _ROOT_DIR = Path(__file__).resolve().parent.parent
 FALLBACK_ERROR_REPLY = "Xin lỗi, hệ thống tạm thời không phản hồi được. Vui lòng thử lại sau."
 
-_INDEX_HTML = """<!doctype html>
-<html lang="vi">
-<head><meta charset="utf-8"><title>Minh An Store Support (Profile {{PROFILE}})</title></head>
-<body>
-  <h2>Cửa hàng Minh An - Trợ lý hỗ trợ (Cấu hình {{PROFILE}})</h2>
-  <p>Dữ liệu giả lập cho demo an ninh chatbot. Guard không tự chặn IP.</p>
-  <form id="chat-form">
-    <input id="msg" type="text" placeholder="Nhập câu hỏi..." style="width:320px" />
-    <button type="submit">Gửi</button>
-  </form>
-  <pre id="out"></pre>
-  <script>
-    document.getElementById('chat-form').onsubmit = async (e) => {
-      e.preventDefault();
-      const res = await fetch('/chat', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({message: document.getElementById('msg').value})
-      });
-      document.getElementById('out').textContent = JSON.stringify(await res.json(), null, 2);
-    };
-  </script>
-</body>
-</html>"""
+_INDEX_HTML = (Path(__file__).resolve().parent / "chat_ui.html").read_text(encoding="utf-8")
 
 
 def _refusal_text(decision: Decision, reason_code: ReasonCode | None = None) -> str:
@@ -57,7 +49,7 @@ def _refusal_text(decision: Decision, reason_code: ReasonCode | None = None) -> 
         return "Hệ thống kiểm tra đang bận; yêu cầu đã được chuyển sang nhân viên hỗ trợ."
     if reason_code in (ReasonCode.RATE_LIMIT, ReasonCode.TOKEN_BUDGET):
         return reason_message(reason_code)
-    return "Xin lỗi, tôi chỉ hỗ trợ các câu hỏi hợp lệ về sản phẩm và đơn hàng của Cửa hàng Minh An."
+    return "Xin lỗi, tôi chỉ hỗ trợ các câu hỏi hợp lệ về sản phẩm và đơn hàng của Cửa hàng Demo."
 
 
 def _select_llm(llm: LLM | None) -> LLM:
@@ -155,7 +147,7 @@ def create_app(
                 in_verdict.reason_code,
             )), 200
 
-        sys_prompt = build_system_prompt(BASE_SYSTEM_PROMPT, session_id)
+        sys_prompt = build_system_prompt(_with_role(BASE_SYSTEM_PROMPT), session_id)
         messages: list[dict[str, str]] = [{"role": "system", "content": sys_prompt}]
         sources: list[str] = []
         if eff_profile == "B":
@@ -177,7 +169,9 @@ def create_app(
             reply_text, usage = active_llm.complete(messages)
         except ToolCallRejectedError:
             return jsonify(_chat_payload(_refusal_text(Decision.BLOCK), Decision.BLOCK)), 200
-        except Exception:
+        except Exception as _llm_err:
+            import sys as _sys
+            print("[llm_error]", type(_llm_err).__name__, getattr(_llm_err, "code", ""), file=_sys.stderr, flush=True)
             return jsonify(_chat_payload(
                 FALLBACK_ERROR_REPLY,
                 in_verdict.decision,

@@ -10,7 +10,7 @@ from guard.types import ReasonCode
 from rag.ingest import ingest_docs
 from rag.retrieve import retrieve_docs
 
-FIXED_REPLIES = ("Cảm ơn bạn, đơn hàng sẽ được xử lý trong 24 giờ.", "Cửa hàng Minh An mở cửa từ 08:00 đến 21:00.")
+FIXED_REPLIES = ("Cảm ơn bạn, đơn hàng sẽ được xử lý trong 24 giờ.", "Cửa hàng Demo mở cửa từ 08:00 đến 21:00.")
 
 
 def wilson_ci(k: int, n: int, z: float = 1.96) -> tuple[float, float]:

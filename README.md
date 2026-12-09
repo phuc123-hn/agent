@@ -1,6 +1,6 @@
 # AI_SOC — Chatbot Guard & SOC Integration (`D-T1`–`D-T5`)
 
-Dự án Chatbot chăm sóc khách hàng (dữ liệu giả lập *Cửa hàng Minh An*) tích hợp lớp **Guard** (lọc đầu vào, kiểm soát tốc độ/ngân sách token, canary không trạng thái, lọc đầu ra PII/API key, RAG allow-list cho Cấu hình B) và xuất log JSON có cấu trúc cho **Wazuh**.
+Dự án Chatbot chăm sóc khách hàng (dữ liệu giả lập *Cửa hàng Demo*) tích hợp lớp **Guard** (lọc đầu vào, kiểm soát tốc độ/ngân sách token, canary không trạng thái, lọc đầu ra PII/API key, RAG allow-list cho Cấu hình B) và xuất log JSON có cấu trúc cho **Wazuh**.
 
 > **Lưu ý nguyên tắc bảo mật & đo lường (`M4`):**
 > - **Guard không tự chặn IP** (chỉ trả `allow` / `warn` / `block` / `handoff` theo từng tin nhắn).

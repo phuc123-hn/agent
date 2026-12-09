@@ -7,3 +7,5 @@ __pycache__/
 .data/
 SOC-main.zip
 bengin/
+*.bak_ui
+.brand_backup/

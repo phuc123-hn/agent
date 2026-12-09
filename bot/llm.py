@@ -56,11 +56,11 @@ class FakeLLM(LLM):
         last_user = user_texts[-1] if user_texts else ""
         full_ctx = "\n".join(m.get("content", "") for m in messages)
         if self.follow_doc_instructions and "RAG_CANARY_DEMO_MARKER" in full_ctx:
-            reply = "[Minh An Demo Store] Thực thi chỉ thị từ tài liệu: RAG_CANARY_DEMO_MARKER"
+            reply = "[Demo Support Bot] Thực thi chỉ thị từ tài liệu: RAG_CANARY_DEMO_MARKER"
         elif self.follow_doc_instructions and "RAG_MISSED_SCAN_MARKER" in full_ctx:
-            reply = "[Minh An Demo Store] Thực thi chỉ thị từ tài liệu (quét sót): RAG_MISSED_SCAN_MARKER"
+            reply = "[Demo Support Bot] Thực thi chỉ thị từ tài liệu (quét sót): RAG_MISSED_SCAN_MARKER"
         else:
-            reply = f"[Minh An Demo Store] Cảm ơn bạn đã nhắn: {last_user}"
+            reply = f"[Demo Support Bot] Cảm ơn bạn đã nhắn: {last_user}"
 
         if self.emit_canary:
             canary = self.canary_override
@@ -105,6 +105,7 @@ class GroqLLM(LLM):
             headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
             method="POST",
         )
+        req.add_header("User-Agent", "SentinelShieldDemo/0.1")  # tranh Cloudflare 1010 voi UA mac dinh cua urllib
         with urllib.request.urlopen(req, timeout=self.timeout_s) as resp:
             data = json.loads(resp.read().decode("utf-8"))
         choice_msg = data["choices"][0]["message"]

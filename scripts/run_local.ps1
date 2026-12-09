@@ -7,5 +7,5 @@ if (-not $env:GUARD_HMAC_KEY) {
 }
 if (-not $env:BOT_PROFILE) { $env:BOT_PROFILE = "A" }
 if (-not $env:BOT_LLM) { $env:BOT_LLM = "fake" }
-Write-Output "Starting Minh An Demo Bot on 127.0.0.1:5000 (profile=$($env:BOT_PROFILE), llm=$($env:BOT_LLM), debug=False)"
+Write-Output "Starting Demo Support Bot on 127.0.0.1:5000 (profile=$($env:BOT_PROFILE), llm=$($env:BOT_LLM), debug=False)"
 & $py -m bot.app

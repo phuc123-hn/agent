@@ -2,3 +2,5 @@ allowlist:
   - faq_shipping
   - faq_returns
   - faq_warranty
+  - faq_products
+  - faq_order_lookup
