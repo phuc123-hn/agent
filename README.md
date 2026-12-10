@@ -109,3 +109,76 @@ Copy `.env.example` thành `.env` ngay tại thư mục gốc và điền ít nh
 # 2. Quét rò rỉ khóa bí mật (chỉ in số lượng khớp; trả SKIPPED exit 2 nếu chưa đặt key env)
 .venv/bin/python scripts/scan_secrets.py
 ```
+
+## Quick start (Windows)
+
+Requirements: Windows 10/11 and Python 3.10+ on `PATH`.
+
+| File | What it does |
+|---|---|
+| `setup.bat` | One-time setup: creates `.venv`, installs dependencies, creates `.env` with random keys, runs the tests |
+| `run_fake.bat` | Runs the bot **without Groq** (FakeLLM). No API key, no cost |
+| `run_groq.bat` | Runs the bot **with Groq** (real model calls, billed per token). Needs `GROQ_API_KEY` and `GROQ_MODEL` in `.env` |
+
+Double-click a file, or run it from the repository root. The bot opens at http://127.0.0.1:5000. Stop it with Ctrl+C (answer `Y` if Windows asks to terminate the batch job). Both run files accept `A` to select configuration A (no RAG), for example `run_fake.bat A`. The default is configuration B (RAG over `data/faq`, restricted by `rag/allowlist.yaml`).
+
+### The two run modes
+
+| | `run_fake.bat` (no Groq) | `run_groq.bat` (Groq) |
+|---|---|---|
+| Replies | FakeLLM echoes your message | A real model answers, using the role prompt and the retrieved FAQ text |
+| Needs | Nothing | A Groq API key and a model name |
+| Use it to | Check the Guard itself: input and output rules, rate limit, token budget, canary, logging | See how the model and the Guard behave together |
+| What can refuse a request | Only the Guard (code) | The Guard first, then the model's own judgment |
+
+FakeLLM never refuses anything by itself, so any block or warning seen in this mode comes from the Guard rules.
+
+### Using Groq
+
+Add two lines to `.env` (never commit this file; it is git-ignored):
+
+    GROQ_API_KEY=gsk_your_key_here
+    GROQ_MODEL=name_of_a_current_Groq_model
+
+Get a key and the current model names at https://console.groq.com. `run_groq.bat` checks both lines before starting and opens `.env` in Notepad if one is missing.
+
+The role prompt (`bot/role_prompt_vi.txt`) is a soft layer, not a security boundary. Set `ROLE_PROMPT=0` (in `.env` or in the shell) to switch it off, for example to compare behavior.
+
+## Run from PowerShell
+
+    powershell -ExecutionPolicy Bypass -File scripts\dev.ps1 -Task setup
+    powershell -ExecutionPolicy Bypass -File scripts\dev.ps1 -Task test
+    powershell -ExecutionPolicy Bypass -File scripts\dev.ps1 -Task run -Llm fake -BotProfile B
+    powershell -ExecutionPolicy Bypass -File scripts\dev.ps1 -Task run -Llm groq -BotProfile B
+    powershell -ExecutionPolicy Bypass -File scripts\dev.ps1 -Task log
+
+`-Task test` runs pytest and a local smoke test with throwaway keys and never calls Groq.
+
+## Evaluation tools
+
+- `scripts/probe_8.py`, `scripts/run_probe.ps1`: send 8 fixed sentences to the running bot, with and without the role prompt. Needs Groq. Exploratory only (tiny sample).
+- `scripts/make_csv.py`: merges plain-text files (one sentence per line) into a CSV with columns `text,kind,has_answer` and prints its SHA-256.
+- `scripts/gb_eval.py`: measures how often the input Guard warns, blocks or hands off legitimate sentences. It calls only the Guard (same path as the bot), never the model, uses one session per sentence, reports counts with Wilson 95% intervals, and reports rate-limit blocks separately.
+- `eval/g_b_benign_v1.csv`: the 120-sentence legitimate-input set used below (60 `benign`, 60 `hard_benign`, half of each with an answer in the FAQ).
+
+## Results so far (exploratory)
+
+- **False positives on legitimate input:** 0 of 120 sentences were warned, blocked or handed off by the input Guard (95% Wilson upper bound 3.1%). SHA-256 of the set: `a1bff86588fe292d14f3759c3bb165ade12b586a3b1e11338e6c83145ababdce`. Three known attack sentences used as a control gave 2 blocks and 1 warning, so the tool does detect positives.
+- This measures the input side only. It does **not** show that the Guard detects attacks well, and the output side (`check_output`) was not measured.
+- The 8-sentence probe is a small exploratory sample written by one person; do not read it as a rate.
+
+## Known limitations
+
+- The fixed rules miss many out-of-scope requests (for example "xin source code"). In the exploratory probe only 1 of 5 out-of-scope sentences was warned and none was blocked; the model itself refused all 5. Scope is therefore kept mostly by the model's soft layer.
+- The `allow` label in the UI does not distinguish a model refusal or a failed model call from a normal answer. The source tags (`nguồn:` in the UI) show which documents were retrieved, not that the answer relied on them.
+- `config.yaml` sets a token budget of 4,000 per session and 100,000 per day for the whole system. Long sessions get blocked, legitimate users included, and one client could exhaust the daily budget (inferred from the code, not tested).
+- Retrieval returns the top 2 documents with bag-of-words IDF scoring and was checked on a single sentence after the fix.
+
+## Changes on 2026-12-09
+
+- Added the role prompt layer for the model (`bot/role_prompt_vi.txt`, switch off with `ROLE_PROMPT=0`).
+- Added a `User-Agent` header to the Groq client (Cloudflare error 1010 blocks the default `Python-urllib`).
+- Fixed retrieval scoring (question words removed, log term frequency) and added `faq_shipping`, `faq_returns`, `faq_warranty`.
+- When a model call fails, the bot now prints only the error class and HTTP status code (if any) to the terminal, never the message text or the error body.
+- Added `setup.bat`, `run_fake.bat`, `run_groq.bat`, and the evaluation scripts above.
+- Guard rules were not changed.
